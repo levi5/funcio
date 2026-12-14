@@ -19,6 +19,11 @@
     transform var(--motion-duration, 0.1s) ease;
 }
 
+.button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .button:hover:not(:disabled) {
   border-color: var(--accent);
   color: var(--accent);
@@ -26,11 +31,6 @@
 
 .button:active:not(:disabled) {
   transform: translateY(1px);
-}
-
-.button:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .primary {
@@ -56,18 +56,18 @@
   box-shadow: 0 1px 0 color-mix(in srgb, #fff 18%, transparent) inset;
 }
 
-.run:hover:not(:disabled) {
-  border-color: transparent;
-  color: #fff;
-  filter: brightness(1.1) saturate(1.05);
-}
-
 .run:disabled {
   background: var(--bg-inset);
   border-color: var(--border);
   color: var(--text-faint);
   box-shadow: none;
   opacity: 1;
+}
+
+.run:hover:not(:disabled) {
+  border-color: transparent;
+  color: #fff;
+  filter: brightness(1.1) saturate(1.05);
 }
 
 .run kbd {

@@ -12,13 +12,13 @@
   max-width: 900px;
 }
 
+.content > * + * {
+  margin-top: 8px;
+}
+
 .content > *:first-child {
   padding-top: 0;
   border-top: none;
-}
-
-.content > * + * {
-  margin-top: 8px;
 }
 
 @media (max-width: 900px) {
