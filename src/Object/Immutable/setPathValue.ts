@@ -1,12 +1,5 @@
 import type { OBJ } from '@funcio/Object/common.js'
 
-/**
- * Sets a value in an object by following a path of keys.
- *
- * @param {Array<string | number>} keysToFollow - The path of keys to follow.
- * @param {unknown} value - The value to set.
- * @param {OBJ} obj - The object to set the value in.
- */
 export const setByPath = <O extends OBJ>(keysToFollow: Array<string | number>, value: unknown, obj: O): O => {
   if (keysToFollow.length === 0 || (obj && typeof obj !== 'object')) return obj
 

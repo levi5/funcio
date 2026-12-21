@@ -31,6 +31,12 @@ export const array: ModuleDoc = {
       description: 'Sync collection helpers: paginate, dedupe, bucket by key, or split by predicate.'
     },
     {
+      name: '_Array.head / last / compact',
+      signature: 'head<T>(array: T[]): T | undefined',
+      description:
+        'Read either end of an array, or drop only null and undefined while keeping 0, empty strings and false. head and last return undefined for an empty array, so they compose with _Maybe.of; compact narrows the element type.'
+    },
+    {
       name: '_Array.zip / range / sortBy / take / drop / flatMap',
       description: 'Pair lists, build numeric ranges, sort by derived key, slice, or map-and-flatten.'
     },

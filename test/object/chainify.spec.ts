@@ -1,7 +1,6 @@
 import { expect, describe, it } from "vitest"
 import { _chainify } from '@funcio/Object/Chainify/index.js'
 
-
 const makeSut = (name: string, age: number) => {
   class Person {
     private name: string

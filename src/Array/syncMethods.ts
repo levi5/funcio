@@ -5,6 +5,13 @@ export const chunk = <T>(size: number, array: T[]): T[][] => {
   return out
 }
 
+export const head = <T>(array: T[]): T | undefined => array.length === 0 ? undefined : array[0]
+
+export const last = <T>(array: T[]): T | undefined => array.length === 0 ? undefined : array[array.length - 1]
+
+export const compact = <T>(array: Array<T | null | undefined>): T[] =>
+  array.filter((value): value is T => value !== null && value !== undefined)
+
 export const uniq = <T>(array: T[]): T[] => [...new Set(array)]
 
 export const uniqBy = <T, K>(fn: (value: T) => K, array: T[]): T[] => {
@@ -70,4 +77,19 @@ export const drop = <T>(n: number, array: T[]): T[] => array.slice(Math.max(0, n
 
 export const flatMap = <T, R>(fn: (value: T) => R[], array: T[]): R[] => {
   return array.reduce<R[]>((acc, item) => acc.concat(fn(item)), [])
+}
+
+export const flat = <T, D extends number = 1>(depth: D, array: T[]): Array<FlatArray<T[], D>> => {
+  if (depth !== Infinity && (!Number.isInteger(depth) || depth < 0)) {
+    throw new RangeError('Depth must be a non-negative integer or Infinity')
+  }
+  const out: unknown[] = []
+  const walk = (items: unknown[], remaining: number): void => {
+    for (const item of items) {
+      if (remaining > 0 && Array.isArray(item)) walk(item, remaining - 1)
+      else out.push(item)
+    }
+  }
+  walk(array, depth)
+  return out as Array<FlatArray<T[], D>>
 }

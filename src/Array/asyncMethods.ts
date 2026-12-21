@@ -5,7 +5,6 @@ export interface AsyncArrayOptions {
 
 const aborted = (): Error => Object.assign(new Error('Array operation aborted'), { name: 'AbortError' })
 
-/** Preserves input order; rejects with the original callback error. */
 export const mapAsync = async <T, R>(
   array: T[],
   fn: (value: T, index: number, array: T[], signal?: AbortSignal) => Promise<R> | R,
@@ -17,7 +16,6 @@ export const mapAsync = async <T, R>(
   }
   if (signal?.aborted === true) throw aborted()
   return await new Promise<R[]>((resolve, reject) => {
-    // Promise.all historically materializes sparse slots as undefined.
     const out: R[] = new Array(array.length).fill(undefined as unknown as R)
     const indices: number[] = []
     for (let index = 0; index < array.length; index++) if (index in array) indices.push(index)

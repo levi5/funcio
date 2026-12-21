@@ -1,6 +1,5 @@
 import type { Curry } from '@funcio/@Types/Curry/index.js'
 
-/** Leave an argument open when partially applying a curried function. */
 export const _placeholder: unique symbol = Symbol('funcio.placeholder')
 
 function curry<P extends unknown[], R> (
@@ -11,7 +10,7 @@ function curry (fn: (...args: never[]) => unknown) {
   const collect = (previous: unknown[]) => (...incoming: unknown[]): unknown => {
     const args = previous.slice()
     let next = 0
-    // Only fill holes from earlier calls; holes from this call remain open.
+
     for (let index = 0; index < args.length && next < incoming.length; index++) {
       if (args[index] === _placeholder) args[index] = incoming[next++]
     }
