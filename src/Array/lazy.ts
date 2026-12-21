@@ -1,4 +1,3 @@
-/** A lazy, data-last collection. Reusable when its input is reusable. */
 export class LazyArray<T> implements Iterable<T> {
   constructor (private readonly source: Iterable<T>) {}
 
@@ -31,6 +30,21 @@ export class LazyArray<T> implements Iterable<T> {
     return new LazyArray({
       * [Symbol.iterator] () {
         for (const value of source) yield * fn(value)
+      }
+    })
+  }
+
+  flat<R>(this: LazyArray<Iterable<R> | R>): LazyArray<R> {
+    const source = this.source as Iterable<Iterable<R> | R>
+    return new LazyArray<R>({
+      * [Symbol.iterator] () {
+        for (const value of source) {
+          if (typeof value !== 'string' && typeof (value as Iterable<R>)?.[Symbol.iterator] === 'function') {
+            yield * (value as Iterable<R>)
+          } else {
+            yield value as R
+          }
+        }
       }
     })
   }

@@ -3,6 +3,8 @@ import { WhenBuilder } from './whenBuilder.js'
 import { left, right } from '@funcio/Monads/Either/index.js'
 import type { IEither } from '@funcio/@Types/index.js'
 
+export type ApResult<T, A> = T extends (value: A) => infer B ? Just<B> | Nothing<B> : never
+
 export class _Maybe<T = unknown> {
   public isJust () {
     return false

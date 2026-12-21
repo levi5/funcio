@@ -3,9 +3,7 @@ export type Match<L, R, T> = {
   right: (value: R) => T
 }
 
-
 export namespace IEither {
-
   export const EitherType = {
     FLAG_Left: Symbol(':left:'),
     Flag_Right: Symbol(':right:')

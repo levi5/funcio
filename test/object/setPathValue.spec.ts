@@ -45,11 +45,9 @@ describe("_Object.setByPath function", () => {
     expect(updatedObject.d.j[1].k).toBe(newValue)
   })
 
-
   it("should handle setting a value at an invalid path gracefully", () => {
     const newValue = 12345
     const updatedObject = _Object.setByPath([], newValue, originalObject)
-
 
     expect(updatedObject).toBe(originalObject)
   })

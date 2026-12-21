@@ -1,7 +1,3 @@
-/**
- * Run a side-effect with the value and return the value untouched.
- * Handy for debugging inside _pipe chains.
- */
 export const _tap = <T>(fn: (value: T) => void): ((value: T) => T) => {
   return (value: T) => {
     fn(value)
@@ -9,9 +5,6 @@ export const _tap = <T>(fn: (value: T) => void): ((value: T) => T) => {
   }
 }
 
-/**
- * Ensure fn runs at most once; later calls return the first result.
- */
 export const _once = <P extends unknown[], R>(fn: (...args: P) => R): ((...args: P) => R) => {
   let called = false
   let result: R
@@ -24,26 +17,30 @@ export const _once = <P extends unknown[], R>(fn: (...args: P) => R): ((...args:
   }
 }
 
-/**
- * Memoize a pure function with an optional key resolver.
- */
+export interface Memoized<P extends unknown[], R> {
+  (...args: P): R
+  readonly size: number
+  clear: () => void
+}
+
 export const _memoize = <P extends unknown[], R>(
   fn: (...args: P) => R,
   resolver?: (...args: P) => string
-): ((...args: P) => R) => {
+): Memoized<P, R> => {
   const cache = new Map<string, R>()
-  return (...args: P): R => {
+  const memoized = (...args: P): R => {
     const key = resolver ? resolver(...args) : JSON.stringify(args)
     if (cache.has(key)) return cache.get(key) as R
     const result = fn(...args)
     cache.set(key, result)
     return result
   }
+  return Object.defineProperties(memoized, {
+    size: { get: () => cache.size, enumerable: false },
+    clear: { value: () => { cache.clear() }, enumerable: false }
+  }) as Memoized<P, R>
 }
 
-/**
- * Flip the first two arguments of a binary function.
- */
 export const _flip = <A, B, R>(fn: (a: A, b: B) => R): ((b: B, a: A) => R) => {
   return (b: B, a: A) => fn(a, b)
 }

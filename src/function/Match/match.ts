@@ -3,7 +3,6 @@ import { $isObject } from '@funcio/Object/common.js'
 
 type IsUnion<T, Whole = T> = T extends Whole ? [Whole] extends [T] ? false : true : never
 
-// A widened or union-typed pattern denotes one runtime value, not the whole type.
 type IsFixedPattern<P> = 0 extends (1 & P) ? false
   : true extends IsUnion<P> ? false
     : P extends StringConstructor | NumberConstructor | BooleanConstructor | SymbolConstructor ? true
@@ -35,7 +34,6 @@ export interface MatchBuilder<T, R, Remaining = T> {
   exhaustive: [Remaining] extends [never] ? () => R : never
 }
 
-/** Match in declaration order; use a fallback or cover every case before exhaustive(). */
 export const _match = <T, R>(value: T): MatchBuilder<T, R> => patternBuilder<T, R>(value)(undefined, []) as MatchBuilder<T, R>
 
 const matchPattern = <T>(value: T, pattern: PatternMatching.Pattern<T>): boolean => {

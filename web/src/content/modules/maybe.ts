@@ -54,6 +54,12 @@ export const maybe: ModuleDoc = {
         'Turns Just into Right and Nothing into Left(fallback). The existing fromNullable boolean predicate is unchanged.'
     },
     {
+      name: '.ap(other)',
+      signature: 'ap<A>(other: Just<A> | Nothing<A>): Just<B> | Nothing<B>',
+      description:
+        'Applicative application: uses the function held by this Maybe on the value held by another. Nothing on either side short-circuits, and a function returning null or undefined yields Nothing, exactly like map.'
+    },
+    {
       name: '_Maybe.sequence(list) / traverse(list, fn)',
       description:
         'Collect optional results into Just(array), stopping at the first Nothing. Empty input produces Just([]); traverse skips callbacks after the first absent result.'

@@ -1,6 +1,6 @@
 export class ExtractValueError extends Error {
   constructor (message: string) {
-    super(message)
-    this.message = `Extract Value Error: ${message}`
+    super(`Extract Value Error: ${message}`)
+    this.name = 'ExtractValueError'
   }
 }

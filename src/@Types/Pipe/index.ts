@@ -1,8 +1,5 @@
 import type { FN } from "@funcio/@Types/common.js";
-/**
- * Type FnsMatchPipe checks if a sequence of functions can be piped together.
- * Returns true if all functions can be piped, otherwise returns never.
- */
+
 type FnsMatchPipe<FNS extends FN[]> =
   1 extends FNS['length']
     ? boolean
@@ -16,10 +13,6 @@ type FnsMatchPipe<FNS extends FN[]> =
           : never
       : never;
 
-/**
- * Type Pipeline checks if a sequence of functions can be piped together.
- * If yes, returns a new function type representing the composition of the functions.
- */
 export type Pipeline<FNS extends FN[]> =
   boolean extends FnsMatchPipe<FNS>
     ? 1 extends FNS['length']

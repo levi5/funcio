@@ -76,13 +76,13 @@ export const curryImplementation: ImplementationDoc = {
     },
     {
       title: 'Capture arguments without mutating previous calls',
-      ...cut(CURRY, currySource, 'function curry (fn:', '    // Only fill holes'),
+      ...cut(CURRY, currySource, 'function curry (fn:', '    for (let index = 0;'),
       explanation:
         'collect returns a closure over previous arguments. slice creates a fresh array for each call, so a partial application can be reused without later calls changing its saved arguments.'
     },
     {
       title: 'Fill earlier holes, then append new arguments',
-      ...cut(CURRY, currySource, '    // Only fill holes', '    return args.length'),
+      ...cut(CURRY, currySource, '    for (let index = 0;', '    return args.length'),
       explanation:
         'The loop consumes incoming arguments from left to right to fill existing placeholders. Remaining arguments are appended. Holes introduced by the current call stay open until another call.'
     },
@@ -177,7 +177,7 @@ export const composeImplementation: ImplementationDoc = {
   steps: [
     {
       title: 'Compose right-to-left',
-      ...cut(COMPOSE, composeSource, 'export const _compose', '\n\n/**'),
+      ...cut(COMPOSE, composeSource, 'export const _compose', '\n\nexport const _pipeFn'),
       explanation:
         'The returned function keeps the original list in a closure. reduceRight starts from the input and applies the last function first, producing the familiar compose(f, g)(x) === f(g(x)) order.'
     },
@@ -198,19 +198,19 @@ export const fnUtilsImplementation: ImplementationDoc = {
   steps: [
     {
       title: 'Observe without changing the value',
-      ...cut(FN_UTILS, fnUtilsSource, 'export const _tap', '\n\n/**'),
+      ...cut(FN_UTILS, fnUtilsSource, 'export const _tap', '\n\nexport const _once'),
       explanation:
         'The returned function runs the side effect and then returns the original value. The effect cannot replace the value, which makes _tap safe inside a pipeline.'
     },
     {
       title: 'Guard a function with a closure',
-      ...cut(FN_UTILS, fnUtilsSource, 'export const _once', '\n\n/**'),
+      ...cut(FN_UTILS, fnUtilsSource, 'export const _once', '\n\nexport interface Memoized'),
       explanation:
         'called starts as false and the first result is stored. Later calls skip fn and return that stored result, including undefined.'
     },
     {
       title: 'Cache results by key',
-      ...cut(FN_UTILS, fnUtilsSource, 'export const _memoize', '\n\n/**'),
+      ...cut(FN_UTILS, fnUtilsSource, 'export const _memoize', '\n\nexport const _flip'),
       explanation:
         'A Map keeps the cache local to the returned function. The default key is JSON.stringify(args); pass a resolver when argument order, symbols or large objects make that unsuitable.'
     },
@@ -282,12 +282,7 @@ export const maybeImplementation: ImplementationDoc = {
   steps: [
     {
       title: 'Store a private value and a tag',
-      ...cut(
-        MAYBE_JUST,
-        maybeJustSource,
-        'export class Just<T>',
-        '  /**\n   * Checks if the Maybe instance is a Just.'
-      ),
+      ...cut(MAYBE_JUST, maybeJustSource, 'export class Just<T>', '  public when<U>('),
       explanation:
         'Just extends the shared _Maybe base and keeps the value in a private field. The tag identifies the runtime variant without exposing the field, while isJust and isNothing describe the branch.'
     },
@@ -326,13 +321,13 @@ export const eitherImplementation: ImplementationDoc = {
   steps: [
     {
       title: 'Lift synchronous code into Either',
-      ...cut(EITHER_TRY, eitherTrySource, 'export const syncTry', '\n\n/**\n * Object containing'),
+      ...cut(EITHER_TRY, eitherTrySource, 'export const syncTry', '\n\nexport const _try'),
       explanation:
         'A successful call becomes Right(result). A thrown value becomes Left(error) with the original value preserved. The Promise guard prevents an async function from silently producing a Right(Promise).'
     },
     {
       title: 'Lift asynchronous code without losing the error',
-      ...cut(EITHER_TRY, eitherTrySource, 'export const asyncTry', '\n\n/**\n * Wraps a synchronous'),
+      ...cut(EITHER_TRY, eitherTrySource, 'export const asyncTry', '\n\nexport const syncTry'),
       explanation:
         'asyncTry awaits the operation inside the same try/catch. Rejections become Left, so the caller can keep using map and flatMap instead of a second error-handling style.'
     },
@@ -356,7 +351,7 @@ export const eitherImplementation: ImplementationDoc = {
     },
     {
       title: 'sequence stops at the first Left',
-      ...cut(EITHER_COMBINATORS, eitherCombinatorsSource, 'export const sequence', '\n\n/**\n * Combine'),
+      ...cut(EITHER_COMBINATORS, eitherCombinatorsSource, 'export const sequence', '\n\nexport const combine'),
       explanation:
         'The loop copies Right values into an array and returns immediately on the first Left. That makes it the Either analogue of Promise.all, but failures short-circuit instead of being collected.'
     }
@@ -404,7 +399,7 @@ export const makeImmutableImplementation: ImplementationDoc = {
   steps: [
     {
       title: 'Freeze children before the parent',
-      ...cut(MAKE_IMMUTABLE, makeImmutableSource, 'export const deepFreeze', '\n\n/**'),
+      ...cut(MAKE_IMMUTABLE, makeImmutableSource, 'export const deepFreeze', '\n\nconst makeImmutable'),
       explanation:
         'deepFreeze walks every enumerable key, recursing only into objects that are not already frozen. Children are frozen before the parent, and Object.isFrozen doubles as the cycle guard for already-processed branches.'
     },
@@ -535,7 +530,7 @@ export const mapAsyncImplementation: ImplementationDoc = {
   steps: [
     {
       title: 'Define concurrency and cancellation options',
-      ...cut(ARRAY_ASYNC, arraySource, 'export interface AsyncArrayOptions', '/** Preserves input order'),
+      ...cut(ARRAY_ASYNC, arraySource, 'export interface AsyncArrayOptions', '\n\nconst aborted'),
       explanation:
         'Callers can set a concurrency limit and an AbortSignal. The aborted helper creates an Error named AbortError, used consistently for cancellation.'
     },

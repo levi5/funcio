@@ -1,5 +1,34 @@
-import { _Array, _Maybe, _Object, _curry, _pipe } from '@funcio/main.js'
 import { describe, expect, expectTypeOf, it } from 'vitest'
+import { _Array, _curry, _Either, _match, _Maybe, _Object, _pipe } from '@funcio/main.js'
+import { _try } from '@funcio/Monads/Either/try.js'
+
+describe('Compat: historical behaviour preserved (no breaking changes)', () => {
+  it('try.sync keeps the raw thrown value instead of wrapping it in an Error', () => {
+    const sync = _try.sync(() => { throw 'boom-raw' })
+    expect(sync.isLeft()).toBe(true)
+    expect(sync.value).toBe('boom-raw')
+  })
+
+  it('try.async keeps a non-Error rejection untouched', async () => {
+    const res = await _try.async(() => Promise.reject('async-boom-raw'))
+    expect(res.isLeft()).toBe(true)
+    expect(res.value).toBe('async-boom-raw')
+  })
+
+  it('setByPath on a single level returns the value, hiding the internal seed', () => {
+    expect(_Object.setByPath(['a'], 1, {} as Record<string, unknown>)).toEqual({ a: 1 })
+  })
+
+  it('keeps every historical export in place', () => {
+    expect(typeof _Either.left).toBe('function')
+    expect(typeof _Either.right).toBe('function')
+    expect(typeof _Either.unwrap).toBe('function')
+    expect(typeof _Either.try.sync).toBe('function')
+    expect(typeof _Either.try.async).toBe('function')
+    expect(typeof _pipe).toBe('function')
+    expect(typeof _match).toBe('function')
+  })
+})
 
 describe('lint cleanup compatibility', () => {
   it('extracts the conditional result before resolving a Promise', async () => {

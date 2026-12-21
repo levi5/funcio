@@ -44,6 +44,7 @@ Funcio is a functional programming library for TypeScript and JavaScript. It inc
       - [`_Maybe.flatMap(function)`](#_maybeflatmapfunction)
       - [`_Maybe.chain(function)`](#_maybechainfunction)
       - [`_Maybe.fold / filter / orElse / tap`](#_maybefold--filter--orelse--tap)
+      - [`maybe.ap(other)`](#maybeapother)
     - [`_Maybe.unwrap()`](#_maybeunwrap)
     - [`_Maybe.when(predicate).then(fn).else(fn)`](#_maybewhenpredicatethenfnelsefn)
     - [`_pipe`](#_pipe)
@@ -593,6 +594,25 @@ _Maybe.sequence([_Maybe.just(1), _Maybe.just(2)]).getOrElse([]); // [1, 2]
 _Maybe.traverse([1, 2], (x) => _Maybe.just(x * 2)).getOrElse([]); // [2, 4]
 ```
 
+#### `maybe.ap(other)`
+
+`ap` applies a function held inside a `Maybe` to a value held inside another `Maybe`.
+It is the applicative counterpart of `map`: use `map` when the function is plain, and
+`ap` when the function itself may be absent.
+
+```typescript
+import { _Maybe } from 'funcio';
+
+const double = _Maybe.of((n: number) => n * 2);
+double.ap(_Maybe.of(21)).getOrElse(0); // 42
+
+const add = _Maybe.of((a: number) => (b: number) => a + b);
+add.ap(_Maybe.of(2)).ap(_Maybe.of(3)).getOrElse(0); // 5
+```
+
+The result is `Nothing` when either side is absent, and `ap` follows the same
+nullable rule as `map`: a function returning `null` or `undefined` yields `Nothing`.
+
 `sequence` and `traverse` stop on the first `Nothing`; empty inputs produce `Just([])`.
 `_Either.toMaybe` preserves explicit `Right` values, even `null`. The historical
 `_Maybe.fromNullable` boolean predicate is unchanged.
@@ -660,6 +680,11 @@ const doubled = await Funcio._Array.mapAsync([1, 2, 3], async (value) => value *
 const evens = await Funcio._Array.filterAsync([1, 2, 3, 4], async (value) => value % 2 === 0);
 const chunks = Funcio._Array.chunk(2, [1, 2, 3]); // [[1,2],[3]]
 const grouped = Funcio._Array.groupBy((x: number) => (x % 2 === 0 ? "even" : "odd"), [1, 2, 3]);
+const flattened = Funcio._Array.flat(1, [[1, 2], [3]]); // [1, 2, 3]
+const deep = Funcio._Array.flat(Infinity, [1, [2, [3, [4]]]]); // [1, 2, 3, 4]
+const first = Funcio._Array.head([1, 2, 3]); // 1
+const final = Funcio._Array.last([1, 2, 3]); // 3
+const defined = Funcio._Array.compact([1, null, 2, undefined]); // [1, 2]
 
 // doubled: [2, 4, 6]
 // evens: [2, 4]
@@ -697,10 +722,22 @@ const total = Funcio._Array.lazy([1, 2, 3, 4])
   .reduce((sum, x) => sum + x, 0); // 20
 ```
 
-`lazy(iterable)` supports `map`, `filter`, `flatMap`, `take`, `drop`, `reduce`,
+`lazy(iterable)` supports `map`, `filter`, `flat`, `flatMap`, `take`, `drop`, `reduce`,
 `toArray` and `for...of`. It performs no work until consumed, and `take` does not
 read an extra element. Arrays can be consumed repeatedly; generator instances
 remain single-use. `take` and `drop` require non-negative integer counts.
+
+`_Array.head(array)` and `_Array.last(array)` return `undefined` for an empty array, so
+they compose with `_Maybe.of` when you want an explicit absent value. `_Array.compact(array)`
+drops only `null` and `undefined`, keeping other falsy values such as `0`, `''` and `false`,
+and narrows the element type accordingly.
+
+`_Array.flat(depth, array)` is data-last and flattens nested arrays up to
+`depth`: `0` returns a shallow copy, `Infinity` flattens every level, and any
+other value must be a non-negative integer (otherwise it throws `RangeError`).
+Use it when the values are already nested; use `flatMap` when a function
+produces the arrays. The lazy `flat()` flattens a single level of nested
+iterables and keeps strings as plain values.
 
 #### `_Object.pick / omit / mergeDeep / evolve / hasPath / dissocPath`
 
@@ -753,6 +790,13 @@ const result = await request
 
 // To cancel an in-progress run: controller.abort();
 const users = await Funcio._Task.parallel([request, request, request], 2).run();
+
+// Heterogeneous tasks keep one type per position:
+const summary = await Funcio._Task.all([
+  Funcio._Task.of(1),
+  Funcio._Task.of('two'),
+  Funcio._Task.of(true)
+]).run(); // Either<Error, [number, string, boolean]>
 ```
 
 - `retry(retries, delayMs = 0)` retries failures; `retry(0)` runs once.
@@ -760,6 +804,7 @@ const users = await Funcio._Task.parallel([request, request, request], 2).run();
 - `run(signal?)` and `match(handlers, signal?)` accept cancellation. Cancellation returns a `Left` with an error named `AbortError`, skips queued work and stops retries.
 - Cancellation is cooperative: pass the supplied signal to APIs such as `fetch`. An operation that ignores it may continue in the background, even after the task returns.
 - `parallel(tasks, concurrency = Infinity)` preserves input order, limits active tasks and stops scheduling queued tasks after a failure. Already-running tasks are allowed to finish.
+- `all(tasks, concurrency = Infinity)` has the same semantics as `parallel` for a fixed tuple of tasks, typing each position independently instead of requiring one shared value type.
 - Invalid retry counts, delays, timeouts or concurrency limits throw `RangeError` when configured.
 
 ### `_Validation`
@@ -854,7 +899,16 @@ const tapped = Funcio._tap<number>(console.log); // (v) => v with side effect
 const runOnce = Funcio._once(() => Math.random());
 const cached = Funcio._memoize((x: number) => x * 2);
 const flipped = Funcio._flip((a: number, b: number) => a - b); // (b, a) => a - b
+
+cached(2); // 4, computed
+cached(2); // 4, from cache
+cached.size; // 1
+cached.clear(); // drops every entry
 ```
+
+`_memoize` keys entries with `JSON.stringify(args)` unless you pass a resolver, and its
+cache is unbounded by design. In long-lived processes, call `.clear()` to release it, and
+inspect `.size` to see how many entries are held.
 
 ### `_curry`
 

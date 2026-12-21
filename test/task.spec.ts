@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, expectTypeOf, it, vi } from 'vitest'
 import { _Task } from '@funcio/main.js'
 
 afterEach(() => { vi.useRealTimers() })
@@ -123,5 +123,74 @@ describe('_Task execution controls', () => {
       expect(() => _Task.of(1).retry(1, value)).toThrow(RangeError)
     }
     for (const value of [0, -1, 1.5, NaN]) expect(() => _Task.parallel([], value)).toThrow(RangeError)
+  })
+})
+
+describe('P2: _Task', () => {
+  it('chains map/flatMap and captures errors', async () => {
+    const ok = await _Task.fromPromise(async () => 5).map((v) => v * 2).run()
+    expect(ok.getOrElse(0)).toBe(10)
+    const ko = await _Task.fromPromise(async () => { throw new Error('x') }).run()
+    expect(ko.isLeft()).toBe(true)
+    const rec = await _Task.fromPromise(async () => { throw new Error('x') })
+      .orElse(() => _Task.of(7)).run()
+    expect(rec.getOrElse(0)).toBe(7)
+  })
+
+  it('parallel collects results', async () => {
+    const r = await _Task.parallel([_Task.of(1), _Task.of(2)]).run()
+    expect(r.getOrElse([])).toEqual([1, 2])
+  })
+})
+
+describe('_Task.all', () => {
+  it('keeps one type per position', async () => {
+    const result = await _Task.all([
+      _Task.of(1),
+      _Task.of('two'),
+      _Task.of(true)
+    ]).run()
+    expect(result.isRight()).toBe(true)
+    const value = result.getOrThrow()
+    expectTypeOf(value).toEqualTypeOf<[number, string, boolean]>()
+    expect(value).toEqual([1, 'two', true])
+  })
+
+  it('fails with the first error', async () => {
+    const boom = new Error('boom')
+    const result = await _Task.all([
+      _Task.of(1),
+      _Task.fromPromise<string>(async () => { throw boom })
+    ]).run()
+    expect(result.isLeft()).toBe(true)
+    expect(result.value).toBe(boom)
+  })
+
+  it('honours the concurrency limit', async () => {
+    let active = 0
+    let peak = 0
+    const slow = <T>(value: T): _Task<T> => _Task.fromPromise(async () => {
+      active++
+      peak = Math.max(peak, active)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      active--
+      return value
+    })
+    const result = await _Task.all([slow(1), slow(2), slow(3), slow(4)], 2).run()
+    expect(result.getOrThrow()).toEqual([1, 2, 3, 4])
+    expect(peak).toBeLessThanOrEqual(2)
+  })
+
+  it('resolves an empty tuple', async () => {
+    const result = await _Task.all([]).run()
+    expect(result.getOrThrow()).toEqual([])
+  })
+
+  it('aborts through the shared signal', async () => {
+    const controller = new AbortController()
+    controller.abort()
+    const result = await _Task.all([_Task.of(1)]).run(controller.signal)
+    expect(result.isLeft()).toBe(true)
+    expect((result.value as Error).name).toBe('AbortError')
   })
 })

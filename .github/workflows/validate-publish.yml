@@ -1,7 +1,4 @@
 name: Validate publish (non-blocking)
-
-# Aviso no PR sem travar merge nem deploy do site.
-# Falha de npm aqui nunca bloqueia Pages: tudo é warning + continue-on-error.
 on:
   pull_request:
     branches: [main, master]
@@ -32,20 +29,20 @@ jobs:
         run: |
           PKG_VER=$(node -p "require('./package.json').version")
           if npm view "funcio@$PKG_VER" version --silent 2>/dev/null; then
-            echo "::warning::v$PKG_VER já existe no npm — dê bump (npm version patch) antes de tagear, senão o publish por tag vai ignorar."
+            echo "::warning::v$PKG_VER already exists on npm - bump it (npm version patch) before tagging, otherwise the tag publish will skip."
           else
-            echo "v$PKG_VER ainda não publicada — pronta para tagear."
+            echo "v$PKG_VER is not published yet - ready to tag."
           fi
 
       - name: Warn if NPM_TOKEN expired (never blocks site)
         continue-on-error: true
         run: |
           if [ -z "${{ secrets.NPM_TOKEN }}" ]; then
-            echo "::warning::NPM_TOKEN ausente — site vai deployar normal, só o publish por tag vai falhar. Adicione em Settings > Secrets > Actions."
+            echo "::warning::NPM_TOKEN missing - the site still deploys, only the tag publish fails. Add it in Settings > Secrets > Actions."
             exit 0
           fi
           npm whoami --registry https://registry.npmjs.org/ \
-            && echo "NPM_TOKEN válido." \
-            || echo "::warning::NPM_TOKEN vencido/inválido — site vai deployar normal, só o publish por tag vai falhar até atualizar o secret."
+            && echo "NPM_TOKEN is valid." \
+            || echo "::warning::NPM_TOKEN expired or invalid - the site still deploys, only the tag publish fails until the secret is updated."
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

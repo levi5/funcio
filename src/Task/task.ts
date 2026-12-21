@@ -16,10 +16,6 @@ const delay = async (ms: number, signal?: AbortSignal): Promise<void> => {
   })
 }
 
-/**
- * Lightweight Task: an async computation that resolves to Either<Error, T>.
- * Chains without manual try/catch at every step.
- */
 export class _Task<T> {
   private constructor (private readonly runFn: (signal?: AbortSignal) => Promise<TaskResult<T>>) {}
 
@@ -134,6 +130,15 @@ export class _Task<T> {
   async match<R>(handlers: { right: (value: T) => R, left: (error: Error) => R }, signal?: AbortSignal): Promise<R> {
     const result = await this.run(signal)
     return result.match(handlers)
+  }
+
+  static all<const T extends ReadonlyArray<_Task<unknown>>>(
+    tasks: T,
+    concurrency = Infinity
+  ): _Task<{ -readonly [K in keyof T]: T[K] extends _Task<infer V> ? V : never }> {
+    return _Task.parallel(tasks as unknown as Array<_Task<unknown>>, concurrency) as unknown as _Task<{
+      -readonly [K in keyof T]: T[K] extends _Task<infer V> ? V : never
+    }>
   }
 
   static parallel<T>(tasks: Array<_Task<T>>, concurrency = Infinity): _Task<T[]> {

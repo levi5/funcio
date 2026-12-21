@@ -1,4 +1,5 @@
 import { expect, describe, it } from "vitest"
+import { _Either } from "@funcio/main.js"
 import { _unwrap, left, right } from "@funcio/Monads/Either/index.js"
 import type { IEither } from "@funcio/@Types/index.js"
 
@@ -86,5 +87,57 @@ describe("Either monad", () => {
       .getOrElse(0)
 
     expect(value).toBe(0)
+  })
+})
+
+describe('P0: Either extensions', () => {
+  it('bimap maps Right side', () => {
+    const r = _Either.right<string, number>(10).bimap((e) => `E:${e}`, (v) => v * 2)
+    expect(r.getOrElse(0)).toBe(20)
+  })
+
+  it('bimap maps Left side', () => {
+    const l = _Either.left<string, number>('oops').bimap((e) => `E:${e}`, (v) => v * 2)
+    expect(l.match({ left: (e) => e, right: (v) => String(v) })).toBe('E:oops')
+  })
+
+  it('fold handles both sides', () => {
+    expect(_Either.right<string, number>(5).fold(() => 'L', (v) => `R${v}`)).toBe('R5')
+    expect(_Either.left<string, number>('x').fold(() => 'L', (v) => `R${v}`)).toBe('L')
+  })
+
+  it('orElse recovers from Left', () => {
+    const r = _Either.left<string, number>('bad').orElse(() => _Either.right<string, number>(42))
+    expect(r.getOrElse(0)).toBe(42)
+  })
+
+  it('getOrThrow returns Right and throws Left', () => {
+    expect(_Either.right<string, number>(7).getOrThrow()).toBe(7)
+    expect(() => _Either.left<string, number>('boom').getOrThrow()).toThrow()
+  })
+
+  it('tap runs side effect on Right only', () => {
+    let seen = 0
+    _Either.right<string, number>(3).tap((v) => { seen = v })
+    expect(seen).toBe(3)
+    _Either.left<string, number>('e').tap(() => { seen = 99 })
+    expect(seen).toBe(3)
+  })
+
+  it('fromNullable wraps null/undefined as Left', () => {
+    expect(_Either.fromNullable(null, 'empty').isLeft()).toBe(true)
+    expect(_Either.fromNullable(5, 'empty').getOrElse(0)).toBe(5)
+  })
+
+  it('sequence short-circuits on first Left', () => {
+    const ok = _Either.sequence([_Either.right<string, number>(1), _Either.right<string, number>(2)])
+    expect(ok.getOrElse([])).toEqual([1, 2])
+    const ko = _Either.sequence([_Either.right<string, number>(1), _Either.left<string, number>('bad')])
+    expect(ko.isLeft()).toBe(true)
+  })
+
+  it('combine merges two Eithers', () => {
+    const r = _Either.combine(_Either.right<string, number>(2), _Either.right<string, number>(3), (a, b) => a + b)
+    expect(r.getOrElse(0)).toBe(5)
   })
 })

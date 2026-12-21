@@ -40,11 +40,11 @@ jobs:
       - name: Validate NPM_TOKEN
         run: |
           if [ -z "${{ secrets.NPM_TOKEN }}" ]; then
-            echo "::error::NPM_TOKEN ausente em Settings > Secrets > Actions. Site segue deployando normal, só o publish por tag falha."
+            echo "::error::NPM_TOKEN missing in Settings > Secrets > Actions. The site keeps deploying normally; only the tag publish fails."
             exit 1
           fi
           npm whoami --registry https://registry.npmjs.org/ || {
-            echo "::error::NPM_TOKEN vencido/inválido (401). Gere um novo em npmjs.com > Access Tokens (granular, read+write no pacote funcio) e atualize o secret NPM_TOKEN."
+            echo "::error::NPM_TOKEN expired or invalid (401). Create a new one at npmjs.com > Access Tokens (granular, read+write on the funcio package) and update the NPM_TOKEN secret."
             exit 1
           }
         env:
@@ -60,11 +60,11 @@ jobs:
             RAW_TAG="${GITHUB_REF#refs/tags/}"
           fi
           TAG_VER="${RAW_TAG#v}"
-          echo "Tag resolvida: $RAW_TAG -> versão $TAG_VER"
+          echo "Resolved tag: $RAW_TAG -> version $TAG_VER"
           PKG_VER=$(node -p "require('./package.json').version")
-          echo "package.json versão: $PKG_VER"
+          echo "package.json version: $PKG_VER"
           if [ "$TAG_VER" != "$PKG_VER" ]; then
-            echo "::error::tag v$TAG_VER != package.json $PKG_VER. Rode 'npm version $TAG_VER' no commit correto, recrie a tag e faça push novamente."
+            echo "::error::tag v$TAG_VER != package.json $PKG_VER. Run 'npm version $TAG_VER' on the right commit, recreate the tag and push again."
             exit 1
           fi
           echo "version=$TAG_VER" >> "$GITHUB_OUTPUT"
@@ -76,7 +76,7 @@ jobs:
 
       - name: Skip — already published
         if: steps.check.outputs.exists == 'true'
-        run: echo "::notice::funcio@${{ steps.check.outputs.version }} já publicado no npm — ignorando, build verde."
+        run: echo "::notice::funcio@${{ steps.check.outputs.version }} is already published on npm - skipping, build stays green."
 
       - name: Install dependencies
         if: steps.check.outputs.exists == 'false'
@@ -92,10 +92,10 @@ jobs:
 
       - name: Validate types, lint and entry points
         if: steps.check.outputs.exists == 'false'
-        run: npm run typecheck && npm run lint && node scripts/check-package.cjs
+        run: npm run typecheck && npm run lint && node scripts/check-package.cjs && npm run test:publint && npm run test:types-resolution
 
       - name: Publish to npm
         if: steps.check.outputs.exists == 'false'
-        run: npm publish --access public
+        run: npm publish --access public --provenance
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
